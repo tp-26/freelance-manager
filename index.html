@@ -31,170 +31,234 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        @keyframes bounce-short {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-bounce-short {
+            animation: bounce-short 0.6s ease-in-out 2;
+        }
     </style>
 </head>
-<body class="min-h-screen text-slate-800 flex flex-col">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="bg-indigo-600 text-white p-3 rounded-xl shadow-md">
-                    <i class="fa-solid fa-briefcase text-xl"></i>
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-briefcase text-lg"></i>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-900">ניהול פרויקטים לפרילנסר</h1>
-                    <p class="text-sm text-slate-500">סנכרון ענן אוטומטי מבוסס GitHub Gist + מעקב שעות</p>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">ניהול פרויקטים לפרילנסר</h1>
+                    <p class="text-xs text-slate-500">מעקב לקוחות, שעות עבודה ותמחור</p>
                 </div>
             </div>
-            
-            <div class="flex flex-wrap items-center gap-3">
-                <!-- Export / Import Backup Buttons -->
-                <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                    <button onclick="exportBackup()" title="ייצוא גיבוי לקובץ JSON" class="hover:bg-slate-100 text-slate-700 font-medium px-3.5 py-2.5 transition flex items-center gap-1.5 text-sm cursor-pointer border-l border-slate-200">
-                        <i class="fa-solid fa-download text-indigo-600"></i>
-                        <span>ייצוא</span>
-                    </button>
-                    <button onclick="document.getElementById('importFileInput').click()" title="ייבוא ושחזור מקובץ JSON" class="hover:bg-slate-100 text-slate-700 font-medium px-3.5 py-2.5 transition flex items-center gap-1.5 text-sm cursor-pointer">
-                        <i class="fa-solid fa-upload text-emerald-600"></i>
-                        <span>ייבוא</span>
-                    </button>
-                    <input type="file" id="importFileInput" accept=".json" onchange="importBackup(event)" class="hidden">
-                </div>
 
-                <!-- Cloud Sync Status / Button -->
-                <button onclick="openGistModal()" class="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-medium px-4 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 text-sm cursor-pointer">
-                    <i class="fa-brands fa-github text-slate-800 text-base"></i>
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Export / Import Backup -->
+                <button onclick="exportBackup()" title="ייצוא קובץ גיבוי (JSON)" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-download text-slate-500"></i>
+                    ייצוא
+                </button>
+                <label title="ייבוא קובץ גיבוי (JSON)" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-upload text-slate-500"></i>
+                    ייבוא
+                    <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                </label>
+
+                <!-- Cloud Sync Button -->
+                <button onclick="openGistModal()" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-cloud text-indigo-500"></i>
                     <span id="syncStatusText">הגדרות סנכרון ענן</span>
                 </button>
 
-                <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer">
-                    <i class="fa-solid fa-plus"></i>
-                    הוסף פרויקט חדש
+                <!-- Add Project Button -->
+                <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    פרויקט חדש
                 </button>
             </div>
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-8 flex-grow w-full">
-        
-        <!-- Summary Cards Bar (4 Cards including Total Hours) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">סך הכל פרויקטים</p>
-                    <h3 id="stat-total" class="text-2xl font-bold text-slate-800">0</h3>
-                </div>
-                <div class="bg-indigo-50 text-indigo-600 p-3 rounded-xl">
-                    <i class="fa-solid fa-list-check text-lg"></i>
-                </div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">סה"כ הכנסות (שולם)</p>
-                    <h3 id="stat-paid" class="text-2xl font-bold text-emerald-600">₪0</h3>
-                </div>
-                <div class="bg-emerald-50 text-emerald-600 p-3 rounded-xl">
-                    <i class="fa-solid fa-shekel-sign text-lg"></i>
-                </div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">בטיפול / בעבודה</p>
-                    <h3 id="stat-active" class="text-2xl font-bold text-amber-600">0</h3>
-                </div>
-                <div class="bg-amber-50 text-amber-600 p-3 rounded-xl">
-                    <i class="fa-solid fa-spinner text-lg"></i>
-                </div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">סה"כ שעות עבודה</p>
-                    <h3 id="stat-hours" class="text-2xl font-bold text-blue-600">0.0 ש'</h3>
-                </div>
-                <div class="bg-blue-50 text-blue-600 p-3 rounded-xl">
-                    <i class="fa-solid fa-clock text-lg"></i>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
-            <div class="relative w-full md:w-96">
-                <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                </span>
-                <input type="search" id="searchInput" readonly onfocus="this.removeAttribute('readonly');" autocomplete="new-password" name="search_projects_filter_field" oninput="renderProjects()" placeholder="חיפוש לפי שם, הערות, סטטוס או ייעוד..." 
-                    class="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-            </div>
-
-            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
-                <label for="sortSelect" class="text-sm font-medium text-slate-600 whitespace-nowrap">מיון לפי:</label>
-                <select id="sortSelect" onchange="renderProjects()" 
-                    class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
-                    <option value="createdAtDesc">תאריך יצירה (מהחדש לישן)</option>
-                    <option value="createdAtAsc">תאריך יצירה (מהישן לחדש)</option>
-                    <option value="name">שם פרויקט</option>
-                    <option value="status">סטטוס נוכחי</option>
-                    <option value="purpose">סוג ייעוד</option>
-                    <option value="statusChanged">תאריך שינוי סטטוס אחרון</option>
-                    <option value="hoursDesc">שעות עבודה (מהגבוה לנמוך)</option>
-                </select>
-            </div>
-        </div>
-
-        <!-- Projects Vertical List -->
-        <div id="projectsListContainer" class="space-y-4"></div>
-
-        <!-- Empty State -->
-        <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center my-6">
-            <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
-                <i class="fa-solid fa-folder-open"></i>
-            </div>
-            <h3 class="text-lg font-semibold text-slate-700 mb-1">אין פרויקטים להצגה</h3>
-            <p class="text-sm text-slate-500 mb-6">לא נמצאו פרויקטים התואמים את החיפוש או שטרם הוספת פרויקטים למערכת.</p>
-            <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition">
-                הוסף פרויקט ראשון
-            </button>
-        </div>
-
-    </main>
-
-    <footer class="text-center py-6 text-xs text-slate-400 border-t border-slate-200 mt-auto">
-        מערכת ניהול פרויקטים לפרילנסר &bull; סנכרון ענן מבוסס GitHub Gist
-    </footer>
-
-    <!-- GitHub Gist Settings Modal -->
-    <div id="gistModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-100">
-            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50">
-                <h3 class="text-lg font-bold text-slate-800">הגדרות סנכרון ענן (GitHub Gist)</h3>
-                <button onclick="closeGistModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <div class="p-6 space-y-4">
-                <p class="text-xs text-slate-500 leading-relaxed">
-                    כדי לסנכרן אוטומטית בין מכשירים, הזן את ה-GitHub Token וה-Gist ID שלך. הנתונים נשמרים בדפדפן שלך בלבד.
-                </p>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">GitHub Personal Access Token</label>
-                    <input type="password" id="gistTokenInput" name="github_token" autocomplete="current-password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" 
-                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">GitHub Gist ID</label>
-                    <input type="text" id="gistIdInput" name="gist_id" autocomplete="username" placeholder="לדוגמה: 4d28e7c123456789..." 
-                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-                </div>
-                <div class="bg-indigo-50 p-3.5 rounded-xl border border-indigo-100 text-xs text-indigo-800 space-y-2">
-                    <p class="font-semibold"><i class="fa-solid fa-circle-info ml-1"></i> טיפ ליצירת Gist חדש אוטומטית:</p>
-                    <p>אם אין לך עדיין Gist ID, הזן רק את הטוקן ולחץ על הכפתור למטה כדי שהמערכת תיצור עבורך Gist חדש אוטומטית.</p>
-                    <button type="button" onclick="createNewGist()" class="mt-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-3 py-1.5 rounded-lg transition text-xs shadow-xs">
-                        צור Gist חדש אוטומטית
+    <main class="max-w-7xl mx-auto px-4 py-8 flex-grow w-full">
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
+            <!-- Clients Sidebar -->
+            <aside class="w-full lg:w-64 shrink-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 lg:sticky lg:top-24">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-indigo-600"></i>
+                        לקוחות
+                    </h2>
+                    <button onclick="openAddClientModal()" title="הוסף לקוח חדש" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-plus text-xs"></i>
                     </button>
                 </div>
-                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                    <button type="button" onclick="closeGistModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium text-sm transition">ביטול</button>
-                    <button type="button" onclick="saveAndSyncGistSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition shadow-md">שמור ומשוך נתונים</button>
+
+                <!-- All Clients Overview Tab -->
+                <button id="tab-all-clients" onclick="selectClient('all')" class="w-full text-right px-3 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-between mb-2 cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-xs"></i>
+                        כל הלקוחות
+                    </span>
+                    <span id="all-clients-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">0</span>
+                </button>
+
+                <!-- Dynamic Clients List -->
+                <div id="clientsTabsList" class="space-y-1.5 max-h-[55vh] overflow-y-auto pl-1"></div>
+
+                <button onclick="openAddClientModal()" class="w-full mt-3 py-2 border border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-600 hover:text-indigo-600 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-plus"></i>
+                    הוסף לקוח חדש
+                </button>
+            </aside>
+
+            <!-- Main Workspace Content -->
+            <div class="flex-1 w-full min-w-0">
+                <!-- Current View Header -->
+                <div id="currentClientBanner" class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <h2 id="currentClientTitle" class="text-xl font-bold text-slate-800">כל הלקוחות</h2>
+                        <span id="currentClientBadge" class="hidden text-xs px-2.5 py-1 rounded-full font-medium border"></span>
+                    </div>
+                    <div id="currentClientActions" class="hidden flex items-center gap-2">
+                        <button onclick="openEditCurrentClientModal()" class="text-xs bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-pen text-[10px]"></i>
+                            ערוך הגדרות לקוח
+                        </button>
+                    </div>
+                </div>
+        
+                <!-- Summary Cards Bar (4 Cards including Total Hours) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">סך הכל פרויקטים</p>
+                            <h3 id="stat-total" class="text-2xl font-bold text-slate-800">0</h3>
+                        </div>
+                        <div class="bg-indigo-50 text-indigo-600 p-3 rounded-xl">
+                            <i class="fa-solid fa-list-check text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">סה"כ הכנסות (שולם)</p>
+                            <h3 id="stat-paid" class="text-2xl font-bold text-emerald-600">₪0</h3>
+                        </div>
+                        <div class="bg-emerald-50 text-emerald-600 p-3 rounded-xl">
+                            <i class="fa-solid fa-shekel-sign text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">בטיפול / בעבודה</p>
+                            <h3 id="stat-active" class="text-2xl font-bold text-amber-600">0</h3>
+                        </div>
+                        <div class="bg-amber-50 text-amber-600 p-3 rounded-xl">
+                            <i class="fa-solid fa-spinner text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">סה"כ שעות עבודה</p>
+                            <h3 id="stat-hours" class="text-2xl font-bold text-blue-600">0 דק'</h3>
+                        </div>
+                        <div class="bg-blue-50 text-blue-600 p-3 rounded-xl">
+                            <i class="fa-solid fa-clock text-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
+                    <div class="relative w-full md:w-96">
+                        <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="search" id="searchInput" readonly onfocus="this.removeAttribute('readonly');" autocomplete="new-password" name="search_projects_filter_field" oninput="renderProjects()" placeholder="חיפוש לפי שם, הערות, סטטוס או ייעוד..." 
+                            class="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                    </div>
+
+                    <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                        <label for="sortSelect" class="text-sm font-medium text-slate-600 whitespace-nowrap">מיון לפי:</label>
+                        <select id="sortSelect" onchange="renderProjects()" 
+                            class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                            <option value="createdAtDesc">תאריך יצירה (מהחדש לישן)</option>
+                            <option value="createdAtAsc">תאריך יצירה (מהישן לחדש)</option>
+                            <option value="name">שם פרויקט</option>
+                            <option value="status">סטטוס נוכחי</option>
+                            <option value="purpose">סוג ייעוד</option>
+                            <option value="statusChanged">תאריך שינוי סטטוס אחרון</option>
+                            <option value="hoursDesc">שעות עבודה (מהגבוה לנמוך)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Projects Vertical List -->
+                <div id="projectsListContainer" class="space-y-4"></div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center my-6">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-slate-700 mb-1">אין פרויקטים להצגה</h3>
+                    <p class="text-sm text-slate-500 mb-6">לא נמצאו פרויקטים התואמים את החיפוש או שטרם הוספת פרויקטים ללקוח זה.</p>
+                    <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer">
+                        הוסף פרויקט ראשון
+                    </button>
                 </div>
             </div>
+        </div>
+    </main>
+    <!-- Client Add/Edit Modal -->
+    <div id="clientModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-100">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50">
+                <h3 id="clientModalTitle" class="text-lg font-bold text-slate-800">הוספת לקוח חדש</h3>
+                <button onclick="closeClientModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="clientForm" onsubmit="handleClientFormSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="clientIdInput">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">שם הלקוח <span class="text-rose-500">*</span></label>
+                    <input type="text" id="clientNameInput" required placeholder="לדוגמה: חברת אלפא" 
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">סוג תשלום <span class="text-rose-500">*</span></label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="relative flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-indigo-50/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700">
+                            <input type="radio" name="clientBillingType" value="project" checked onchange="toggleClientHourlyRateField()" class="sr-only">
+                            <i class="fa-solid fa-briefcase text-sm"></i>
+                            <span class="text-sm font-medium">לפי פרויקט</span>
+                        </label>
+                        <label class="relative flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-indigo-50/40 transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700">
+                            <input type="radio" name="clientBillingType" value="hourly" onchange="toggleClientHourlyRateField()" class="sr-only">
+                            <i class="fa-solid fa-clock text-sm"></i>
+                            <span class="text-sm font-medium">לפי שעה</span>
+                        </label>
+                    </div>
+                </div>
+                <div id="clientHourlyRateWrapper" class="hidden">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">תעריף שעתי ברירת מחדל (₪ לשעה) <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400 font-medium">₪</span>
+                        <input type="number" id="clientHourlyRateInput" min="0" step="0.01" placeholder="200" 
+                            class="w-full pr-9 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <button type="button" id="deleteClientBtn" onclick="deleteCurrentClient()" class="hidden px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-medium text-xs transition cursor-pointer">
+                        <i class="fa-solid fa-trash-can ml-1"></i>
+                        מחק לקוח
+                    </button>
+                    <div class="flex items-center gap-2 mr-auto">
+                        <button type="button" onclick="closeClientModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium text-sm transition cursor-pointer">ביטול</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition shadow-md cursor-pointer">שמור לקוח</button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -207,6 +271,11 @@
             </div>
             <form id="projectForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
                 <input type="hidden" id="projectId">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">לקוח <span class="text-rose-500">*</span></label>
+                    <select id="projectClient" required onchange="handleProjectClientChange()"
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"></select>
+                </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">שם הפרויקט <span class="text-rose-500">*</span></label>
                     <input type="text" id="projectName" required placeholder="לדוגמה: עיצוב מחדש לאתר חברה" 
@@ -224,14 +293,41 @@
                             class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"></select>
                     </div>
                 </div>
-                <div>
+
+                <!-- Project-based pricing field -->
+                <div id="projectFixedPriceWrapper">
                     <label class="block text-sm font-medium text-slate-700 mb-1">מחיר (₪) <span class="text-rose-500">*</span></label>
                     <div class="relative">
                         <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400 font-medium">₪</span>
-                        <input type="number" id="projectPrice" min="0" required placeholder="0" 
+                        <input type="number" id="projectPrice" min="0" step="0.01" placeholder="0" 
                             class="w-full pr-9 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
                     </div>
                 </div>
+
+                <!-- Hourly-based pricing fields -->
+                <div id="projectHourlyPricingWrapper" class="hidden space-y-3 bg-blue-50/50 p-3.5 rounded-xl border border-blue-100">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">תעריף שעתי לפרויקט (₪ לשעה)</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400 font-medium">₪</span>
+                            <input type="number" id="projectHourlyRate" min="0" step="0.01" placeholder="0" oninput="updateHourlyCalculationPreview()"
+                                class="w-full pr-9 pl-4 py-2 bg-white border border-blue-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        </div>
+                        <p id="hourlyCalculatedPreview" class="text-xs text-blue-600 mt-1.5 font-medium"></p>
+                    </div>
+                    <div class="pt-2 border-t border-blue-100/80">
+                        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer mb-2">
+                            <input type="checkbox" id="projectOverridePriceToggle" onchange="toggleOverridePriceInput()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            שינוי סכום סופי ידנית (עוקף חישוב שעות)
+                        </label>
+                        <div id="projectOverridePriceInputWrapper" class="hidden relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-slate-400 font-medium">₪</span>
+                            <input type="number" id="projectManualPrice" min="0" step="0.01" placeholder="0" 
+                                class="w-full pr-9 pl-4 py-2 bg-white border border-blue-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        </div>
+                    </div>
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">הערות</label>
                     <textarea id="projectNotes" rows="3" placeholder="הוסף הערות או דגשים חשובים לפרויקט..." 
@@ -321,11 +417,47 @@
         </div>
     </div>
 
+    <!-- GitHub Gist Sync Settings Modal -->
+    <div id="gistModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-100">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-brands fa-github text-slate-700"></i>
+                    הגדרות סנכרון ענן (GitHub Gist)
+                </h3>
+                <button onclick="closeGistModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">GitHub Personal Access Token</label>
+                    <input type="password" id="gistTokenInput" placeholder="ghp_xxxxxxxxxxxx" 
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Gist ID</label>
+                    <input type="text" id="gistIdInput" placeholder="מזהה ה-Gist שלך" 
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                </div>
+                <div class="flex flex-col gap-2 pt-2">
+                    <button type="button" onclick="saveAndSyncGistSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition cursor-pointer">
+                        שמור ומשוך נתונים
+                    </button>
+                    <button type="button" onclick="createNewGist()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition cursor-pointer">
+                        צור Gist חדש אוטומטית מהטוקן
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Global variables state initialization
         const defaultStatuses = ['חדש', 'בעבודה', 'התקבלו הערות', 'שולם', 'נסגר, לא שולם'];
         const defaultPurposes = ['עיצוב אתר', 'פיתוח', 'תחזוקה', 'ייעוץ', 'אחר'];
+        const DEFAULT_CLIENT_ID = 'c_default';
 
+        let clients = [];
+        let selectedClientId = 'all';
         let projects = [];
         let statusesList = [...defaultStatuses];
         let purposesList = [...defaultPurposes];
@@ -335,11 +467,51 @@
         let githubToken = localStorage.getItem('github_token') || '';
         let gistId = localStorage.getItem('gist_id') || '';
 
+        function ensureClientsIntegrity() {
+            if (!Array.isArray(clients)) clients = [];
+            if (clients.length === 0) {
+                clients.push({
+                    id: DEFAULT_CLIENT_ID,
+                    name: 'כללי',
+                    billingType: 'project',
+                    hourlyRate: 0
+                });
+            }
+            const clientIds = new Set(clients.map(c => c.id));
+            projects.forEach(p => {
+                if (!p.clientId || !clientIds.has(p.clientId)) {
+                    p.clientId = clients[0].id;
+                }
+            });
+            if (selectedClientId !== 'all' && !clientIds.has(selectedClientId)) {
+                selectedClientId = 'all';
+            }
+        }
+
+        function getClientById(clientId) {
+            return clients.find(c => c.id === clientId) || null;
+        }
+
+        function getEffectiveProjectPrice(project) {
+            const client = getClientById(project.clientId);
+            if (client && client.billingType === 'hourly') {
+                if (project.isManualPrice) {
+                    return Number(project.price) || 0;
+                }
+                const rate = project.hourlyRate !== undefined && project.hourlyRate !== null
+                    ? Number(project.hourlyRate)
+                    : (Number(client.hourlyRate) || 0);
+                const hours = Number(project.hoursWorked) || 0;
+                return Math.round(hours * rate * 100) / 100;
+            }
+            return Number(project.price) || 0;
+        }
+
         function formatHoursAndMinutes(totalHoursDecimal) {
             const totalMinutes = Math.round((Number(totalHoursDecimal) || 0) * 60);
             const hrs = Math.floor(totalMinutes / 60);
             const mins = totalMinutes % 60;
-            if (hrs === 0 && mins === 0) return "0 דש'";
+            if (hrs === 0 && mins === 0) return "0 דק'";
             if (hrs === 0) return `${mins} דק'`;
             if (mins === 0) return `${hrs} ש'`;
             return `${hrs} ש' ו-${mins} דק'`;
@@ -419,7 +591,7 @@
                         public: false,
                         files: {
                             'freelance_data.json': {
-                                content: JSON.stringify({ projects: [], statuses: defaultStatuses, purposes: defaultPurposes })
+                                content: JSON.stringify({ clients: [{ id: DEFAULT_CLIENT_ID, name: 'כללי', billingType: 'project', hourlyRate: 0 }], projects: [], statuses: defaultStatuses, purposes: defaultPurposes })
                             }
                         }
                     })
@@ -471,10 +643,13 @@
                 const file = fileKey ? data.files[fileKey] : null;
                 if (file && file.content) {
                     const parsed = JSON.parse(file.content);
+                    if (Array.isArray(parsed.clients)) clients = parsed.clients;
                     if (parsed.projects) projects = parsed.projects;
                     if (parsed.statuses) statusesList = parsed.statuses;
                     if (parsed.purposes) purposesList = parsed.purposes;
+                    ensureClientsIntegrity();
                     saveDataLocalOnly();
+                    renderClientsSidebar();
                     renderProjects();
                     showCustomMessage('הנתונים נמשכו בהצלחה מהענן!', 'success');
                 } else {
@@ -507,10 +682,13 @@
                 const file = fileKey ? data.files[fileKey] : null;
                 if (file && file.content) {
                     const parsed = JSON.parse(file.content);
+                    if (Array.isArray(parsed.clients)) clients = parsed.clients;
                     if (parsed.projects) projects = parsed.projects;
                     if (parsed.statuses) statusesList = parsed.statuses;
                     if (parsed.purposes) purposesList = parsed.purposes;
+                    ensureClientsIntegrity();
                     saveDataLocalOnly();
+                    renderClientsSidebar();
                     renderProjects();
                 }
             } catch (err) {
@@ -520,19 +698,25 @@
         }
 
         function loadLocalFallback() {
+            const savedClients = localStorage.getItem('freelance_local_clients');
             const savedProj = localStorage.getItem('freelance_local_projects');
             const savedStat = localStorage.getItem('freelance_local_statuses');
             const savedPurp = localStorage.getItem('freelance_local_purposes');
 
+            if (savedClients) clients = JSON.parse(savedClients);
+            else clients = [];
             if (savedProj) projects = JSON.parse(savedProj);
             else projects = [];
             if (savedStat) statusesList = JSON.parse(savedStat);
             if (savedPurp) purposesList = JSON.parse(savedPurp);
 
+            ensureClientsIntegrity();
+            renderClientsSidebar();
             renderProjects();
         }
 
         function saveDataLocalOnly() {
+            localStorage.setItem('freelance_local_clients', JSON.stringify(clients));
             localStorage.setItem('freelance_local_projects', JSON.stringify(projects));
             localStorage.setItem('freelance_local_statuses', JSON.stringify(statusesList));
             localStorage.setItem('freelance_local_purposes', JSON.stringify(purposesList));
@@ -556,6 +740,7 @@
                             files: {
                                 'freelance_data.json': {
                                     content: JSON.stringify({
+                                        clients: clients,
                                         projects: projects,
                                         statuses: statusesList,
                                         purposes: purposesList,
@@ -571,35 +756,243 @@
             }
         }
 
-        window.populateSelects = function(selectedStatus = '', selectedPurpose = '') {
-            const statusSelect = document.getElementById('projectStatus');
-            const purposeSelect = document.getElementById('projectPurpose');
+        // --- Clients Management Functions ---
+        window.selectClient = function(clientId) {
+            selectedClientId = clientId;
+            renderClientsSidebar();
+            renderProjects();
+        };
 
-            statusSelect.innerHTML = '';
-            statusesList.forEach(st => {
-                const opt = document.createElement('option');
-                opt.value = st;
-                opt.innerText = st;
-                if (st === selectedStatus) opt.selected = true;
-                statusSelect.appendChild(opt);
-            });
-            const addStatusOpt = document.createElement('option');
-            addStatusOpt.value = '__ADD_NEW__';
-            addStatusOpt.innerText = '+ הוספה...';
-            statusSelect.appendChild(addStatusOpt);
+        window.renderClientsSidebar = function() {
+            ensureClientsIntegrity();
+            const allBtn = document.getElementById('tab-all-clients');
+            const allCount = document.getElementById('all-clients-count');
+            const listContainer = document.getElementById('clientsTabsList');
+            if (!allBtn || !listContainer) return;
 
-            purposeSelect.innerHTML = '';
-            purposesList.forEach(pr => {
-                const opt = document.createElement('option');
-                opt.value = pr;
-                opt.innerText = pr;
-                if (pr === selectedPurpose) opt.selected = true;
-                purposeSelect.appendChild(opt);
+            allCount.innerText = projects.length;
+            if (selectedClientId === 'all') {
+                allBtn.className = 'w-full text-right px-3 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-between mb-2 cursor-pointer bg-indigo-600 text-white shadow-sm';
+                allCount.className = 'text-xs px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold';
+            } else {
+                allBtn.className = 'w-full text-right px-3 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-between mb-2 cursor-pointer text-slate-700 hover:bg-slate-100';
+                allCount.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold';
+            }
+
+            listContainer.innerHTML = '';
+            clients.forEach(client => {
+                const isSelected = selectedClientId === client.id;
+                const count = projects.filter(p => p.clientId === client.id).length;
+                const isHourly = client.billingType === 'hourly';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectClient(client.id);
+                btn.className = `w-full text-right px-3 py-2.5 rounded-xl text-sm transition flex items-center justify-between gap-2 cursor-pointer ${
+                    isSelected
+                        ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200'
+                        : 'text-slate-700 hover:bg-slate-50 border border-transparent'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate">${escapeHtml(client.name)}</div>
+                        <div class="text-[11px] font-normal ${isSelected ? 'text-indigo-500' : 'text-slate-400'}">
+                            ${isHourly ? `שעתי (₪${Number(client.hourlyRate || 0)}/ש')` : 'לפי פרויקט'}
+                        </div>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 rounded-full shrink-0 ${
+                        isSelected ? 'bg-indigo-200/70 text-indigo-800 font-semibold' : 'bg-slate-100 text-slate-500'
+                    }">${count}</span>
+                `;
+                listContainer.appendChild(btn);
             });
-            const addPurposeOpt = document.createElement('option');
-            addPurposeOpt.value = '__ADD_NEW__';
-            addPurposeOpt.innerText = '+ הוספה...';
-            purposeSelect.appendChild(addPurposeOpt);
+
+            // Update Banner Header
+            const titleEl = document.getElementById('currentClientTitle');
+            const badgeEl = document.getElementById('currentClientBadge');
+            const actionsEl = document.getElementById('currentClientActions');
+
+            if (selectedClientId === 'all') {
+                titleEl.innerText = 'כל הלקוחות';
+                badgeEl.classList.add('hidden');
+                actionsEl.classList.add('hidden');
+            } else {
+                const c = getClientById(selectedClientId);
+                if (c) {
+                    titleEl.innerText = c.name;
+                    badgeEl.classList.remove('hidden');
+                    actionsEl.classList.remove('hidden');
+                    if (c.billingType === 'hourly') {
+                        badgeEl.className = 'text-xs px-2.5 py-1 rounded-full font-medium border bg-blue-50 text-blue-700 border-blue-200';
+                        badgeEl.innerText = `חיוב שעתי • ₪${Number(c.hourlyRate || 0)} לשעה`;
+                    } else {
+                        badgeEl.className = 'text-xs px-2.5 py-1 rounded-full font-medium border bg-emerald-50 text-emerald-700 border-emerald-200';
+                        badgeEl.innerText = 'חיוב לפי פרויקט (גלובלי)';
+                    }
+                }
+            }
+        };
+
+        window.toggleClientHourlyRateField = function() {
+            const type = document.querySelector('input[name="clientBillingType"]:checked').value;
+            const wrapper = document.getElementById('clientHourlyRateWrapper');
+            const input = document.getElementById('clientHourlyRateInput');
+            if (type === 'hourly') {
+                wrapper.classList.remove('hidden');
+                input.required = true;
+            } else {
+                wrapper.classList.add('hidden');
+                input.required = false;
+            }
+        };
+
+        window.openAddClientModal = function() {
+            document.getElementById('clientModalTitle').innerText = 'הוספת לקוח חדש';
+            document.getElementById('clientIdInput').value = '';
+            document.getElementById('clientNameInput').value = '';
+            document.querySelector('input[name="clientBillingType"][value="project"]').checked = true;
+            document.getElementById('clientHourlyRateInput').value = '';
+            document.getElementById('deleteClientBtn').classList.add('hidden');
+            toggleClientHourlyRateField();
+            document.getElementById('clientModal').classList.remove('hidden');
+        };
+
+        window.openEditCurrentClientModal = function() {
+            const client = getClientById(selectedClientId);
+            if (!client) return;
+            document.getElementById('clientModalTitle').innerText = 'עריכת הגדרות לקוח';
+            document.getElementById('clientIdInput').value = client.id;
+            document.getElementById('clientNameInput').value = client.name;
+            const radio = document.querySelector(`input[name="clientBillingType"][value="${client.billingType || 'project'}"]`);
+            if (radio) radio.checked = true;
+            document.getElementById('clientHourlyRateInput').value = client.hourlyRate || '';
+            if (clients.length > 1) {
+                document.getElementById('deleteClientBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('deleteClientBtn').classList.add('hidden');
+            }
+            toggleClientHourlyRateField();
+            document.getElementById('clientModal').classList.remove('hidden');
+        };
+
+        window.closeClientModal = function() {
+            document.getElementById('clientModal').classList.add('hidden');
+        };
+
+        window.handleClientFormSubmit = async function(event) {
+            event.preventDefault();
+            const id = document.getElementById('clientIdInput').value;
+            const name = document.getElementById('clientNameInput').value.trim();
+            const billingType = document.querySelector('input[name="clientBillingType"]:checked').value;
+            const hourlyRate = billingType === 'hourly' ? (parseFloat(document.getElementById('clientHourlyRateInput').value) || 0) : 0;
+
+            if (!name) return;
+
+            if (id) {
+                const c = getClientById(id);
+                if (c) {
+                    c.name = name;
+                    c.billingType = billingType;
+                    c.hourlyRate = hourlyRate;
+                }
+                showCustomMessage('הגדרות הלקוח עודכנו בהצלחה!', 'success');
+            } else {
+                const newClient = {
+                    id: 'c_' + Date.now(),
+                    name,
+                    billingType,
+                    hourlyRate
+                };
+                clients.push(newClient);
+                selectedClientId = newClient.id;
+                showCustomMessage(`הלקוח "${name}" נוסף בהצלחה!`, 'success');
+            }
+
+            await saveData();
+            closeClientModal();
+            renderClientsSidebar();
+            renderProjects();
+        };
+
+        window.deleteCurrentClient = function() {
+            const client = getClientById(selectedClientId);
+            if (!client || clients.length <= 1) return;
+            const clientProjectsCount = projects.filter(p => p.clientId === client.id).length;
+
+            document.getElementById('confirmBody').innerText = clientProjectsCount > 0
+                ? `ללקוח "${client.name}" יש ${clientProjectsCount} פרויקטים. מחיקתו תמחק גם את הפרויקטים שלו. להמשיך?`
+                : `האם אתה בטוח שברצונך למחוק את הלקוח "${client.name}"?`;
+            document.getElementById('confirmModal').classList.remove('hidden');
+            document.getElementById('confirmYesBtn').onclick = async function() {
+                projects = projects.filter(p => p.clientId !== client.id);
+                clients = clients.filter(c => c.id !== client.id);
+                selectedClientId = 'all';
+                await saveData();
+                closeConfirmModal();
+                closeClientModal();
+                renderClientsSidebar();
+                renderProjects();
+                showCustomMessage('הלקוח נמחק בהצלחה', 'info');
+            };
+        };
+
+        function populateClientSelect(selectedId) {
+            const select = document.getElementById('projectClient');
+            if (!select) return;
+            select.innerHTML = '';
+            clients.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.innerText = `${c.name} (${c.billingType === 'hourly' ? 'לפי שעה' : 'לפי פרויקט'})`;
+                if (c.id === selectedId) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        window.handleProjectClientChange = function() {
+            const clientId = document.getElementById('projectClient').value;
+            const client = getClientById(clientId);
+            const fixedWrapper = document.getElementById('projectFixedPriceWrapper');
+            const hourlyWrapper = document.getElementById('projectHourlyPricingWrapper');
+            const priceInput = document.getElementById('projectPrice');
+            const rateInput = document.getElementById('projectHourlyRate');
+
+            if (client && client.billingType === 'hourly') {
+                fixedWrapper.classList.add('hidden');
+                priceInput.required = false;
+                hourlyWrapper.classList.remove('hidden');
+                if (!rateInput.value) {
+                    rateInput.value = client.hourlyRate || 0;
+                }
+                updateHourlyCalculationPreview();
+            } else {
+                fixedWrapper.classList.remove('hidden');
+                priceInput.required = true;
+                hourlyWrapper.classList.add('hidden');
+            }
+        };
+
+        window.toggleOverridePriceInput = function() {
+            const checked = document.getElementById('projectOverridePriceToggle').checked;
+            const wrapper = document.getElementById('projectOverridePriceInputWrapper');
+            if (checked) {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+            updateHourlyCalculationPreview();
+        };
+
+        window.updateHourlyCalculationPreview = function() {
+            const previewEl = document.getElementById('hourlyCalculatedPreview');
+            if (!previewEl) return;
+            const id = document.getElementById('projectId').value;
+            const project = id ? projects.find(p => p.id === id) : null;
+            const hours = project ? (Number(project.hoursWorked) || 0) : 0;
+            const rate = parseFloat(document.getElementById('projectHourlyRate').value) || 0;
+            const calc = Math.round(hours * rate * 100) / 100;
+            previewEl.innerText = `חישוב נוכחי לפי ${formatHoursAndMinutes(hours)} × ₪${rate}: ₪${calc.toLocaleString('he-IL')}`;
         };
 
         window.handleStatusSelectChange = function(selectElem) {
@@ -657,14 +1050,53 @@
             currentDynamicType = null;
         };
 
+        function populateSelects(selectedStatus, selectedPurpose) {
+            const statusSelect = document.getElementById('projectStatus');
+            const purposeSelect = document.getElementById('projectPurpose');
+            if (statusSelect) {
+                statusSelect.innerHTML = '';
+                statusesList.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s;
+                    opt.innerText = s;
+                    if (s === selectedStatus) opt.selected = true;
+                    statusSelect.appendChild(opt);
+                });
+                const addOpt = document.createElement('option');
+                addOpt.value = '__ADD_NEW__';
+                addOpt.innerText = '+ הוסף סטטוס חדש...';
+                statusSelect.appendChild(addOpt);
+            }
+            if (purposeSelect) {
+                purposeSelect.innerHTML = '';
+                purposesList.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p;
+                    opt.innerText = p;
+                    if (p === selectedPurpose) opt.selected = true;
+                    purposeSelect.appendChild(opt);
+                });
+                const addOpt = document.createElement('option');
+                addOpt.value = '__ADD_NEW__';
+                addOpt.innerText = '+ הוסף ייעוד חדש...';
+                purposeSelect.appendChild(addOpt);
+            }
+        }
+
         function updateStats() {
-            document.getElementById('stat-total').innerText = projects.length;
-            const totalPaid = projects.filter(p => p.status === 'שולם').reduce((sum, p) => sum + (Number(p.price) || 0), 0);
-            document.getElementById('stat-paid').innerText = '₪' + totalPaid.toLocaleString('he-IL');
-            const activeCount = projects.filter(p => p.status !== 'שולם' && p.status !== 'נסגר, לא שולם').length;
+            const visibleProjects = selectedClientId === 'all'
+                ? projects
+                : projects.filter(p => p.clientId === selectedClientId);
+
+            document.getElementById('stat-total').innerText = visibleProjects.length;
+            const totalPaid = visibleProjects
+                .filter(p => p.status === 'שולם')
+                .reduce((sum, p) => sum + getEffectiveProjectPrice(p), 0);
+            document.getElementById('stat-paid').innerText = '₪' + Math.round(totalPaid).toLocaleString('he-IL');
+            const activeCount = visibleProjects.filter(p => p.status !== 'שולם' && p.status !== 'נסגר, לא שולם').length;
             document.getElementById('stat-active').innerText = activeCount;
             
-            const totalHours = projects.reduce((sum, p) => sum + (Number(p.hoursWorked) || 0), 0);
+            const totalHours = visibleProjects.reduce((sum, p) => sum + (Number(p.hoursWorked) || 0), 0);
             document.getElementById('stat-hours').innerText = formatHoursAndMinutes(totalHours);
         }
 
@@ -697,11 +1129,15 @@
             updateStats();
 
             let filtered = projects.filter(p => {
+                if (selectedClientId !== 'all' && p.clientId !== selectedClientId) return false;
+                const client = getClientById(p.clientId);
+                const clientName = client ? client.name.toLowerCase() : '';
                 const matchName = p.name.toLowerCase().includes(searchVal);
                 const matchStatus = p.status.toLowerCase().includes(searchVal);
                 const matchPurpose = p.purpose.toLowerCase().includes(searchVal);
                 const matchNotes = (p.notes || '').toLowerCase().includes(searchVal);
-                return matchName || matchStatus || matchPurpose || matchNotes;
+                const matchClient = clientName.includes(searchVal);
+                return matchName || matchStatus || matchPurpose || matchNotes || matchClient;
             });
 
             filtered.sort((a, b) => {
@@ -725,6 +1161,13 @@
 
             filtered.forEach(project => {
                 const isRunning = activeTimers[project.id] !== undefined;
+                const client = getClientById(project.clientId);
+                const isHourly = client && client.billingType === 'hourly';
+                const displayPrice = getEffectiveProjectPrice(project);
+                const effectiveRate = isHourly
+                    ? (project.hourlyRate !== undefined && project.hourlyRate !== null ? Number(project.hourlyRate) : (Number(client.hourlyRate) || 0))
+                    : 0;
+
                 const itemElem = document.createElement('div');
                 itemElem.className = 'bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4';
 
@@ -732,6 +1175,7 @@
                     <div class="flex-grow space-y-2 w-full md:w-auto">
                         <div class="flex flex-wrap items-center gap-2">
                             <h4 class="text-base font-bold text-slate-800">${escapeHtml(project.name)}</h4>
+                            ${selectedClientId === 'all' && client ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-medium"><i class="fa-regular fa-user ml-1 text-[10px]"></i>${escapeHtml(client.name)}</span>` : ''}
                             <span class="text-xs px-2.5 py-1 rounded-full border font-medium ${getStatusBadgeClass(project.status)}">
                                 <i class="fa-solid fa-circle text-[8px] ml-1.5 align-middle"></i>${escapeHtml(project.status)}
                             </span>
@@ -767,8 +1211,10 @@
 
                         <!-- Price Tag -->
                         <div class="bg-indigo-50 border border-indigo-100 text-indigo-700 px-4 py-2 rounded-xl text-center shadow-xs">
-                            <span class="block text-[10px] text-indigo-400 font-medium">מחיר הפרויקט</span>
-                            <span class="text-base font-bold">₪${Number(project.price).toLocaleString('he-IL')}</span>
+                            <span class="block text-[10px] text-indigo-400 font-medium">
+                                ${isHourly ? (project.isManualPrice ? 'מחיר סופי (ידני)' : `₪${effectiveRate}/ש' (שעתי)`) : 'מחיר הפרויקט'}
+                            </span>
+                            <span class="text-base font-bold">₪${Math.round(displayPrice).toLocaleString('he-IL')}</span>
                         </div>
 
                         <!-- Actions -->
@@ -848,24 +1294,47 @@
         };
 
         window.openAddModal = function() {
+            ensureClientsIntegrity();
+            const defaultClientId = selectedClientId !== 'all' ? selectedClientId : clients[0].id;
+            const defaultClient = getClientById(defaultClientId);
+
             document.getElementById('modalTitle').innerText = 'הוספת פרויקט חדש';
             document.getElementById('projectId').value = '';
+            populateClientSelect(defaultClientId);
             document.getElementById('projectName').value = '';
             populateSelects(statusesList[0], purposesList[0]);
             document.getElementById('projectPrice').value = '';
+            document.getElementById('projectHourlyRate').value = defaultClient && defaultClient.billingType === 'hourly' ? (defaultClient.hourlyRate || 0) : '';
+            document.getElementById('projectOverridePriceToggle').checked = false;
+            document.getElementById('projectManualPrice').value = '';
+            document.getElementById('projectOverridePriceInputWrapper').classList.add('hidden');
             document.getElementById('projectNotes').value = '';
+            handleProjectClientChange();
             document.getElementById('projectModal').classList.remove('hidden');
         };
 
         window.openEditModal = function(id) {
             const project = projects.find(p => p.id === id);
             if (!project) return;
+            const client = getClientById(project.clientId);
+
             document.getElementById('modalTitle').innerText = 'עריכת פרויקט';
             document.getElementById('projectId').value = project.id;
+            populateClientSelect(project.clientId);
             document.getElementById('projectName').value = project.name;
             populateSelects(project.status, project.purpose);
-            document.getElementById('projectPrice').value = project.price;
+            document.getElementById('projectPrice').value = project.price || 0;
+            
+            const effectiveRate = project.hourlyRate !== undefined && project.hourlyRate !== null
+                ? project.hourlyRate
+                : (client ? client.hourlyRate : 0);
+            document.getElementById('projectHourlyRate').value = effectiveRate;
+            document.getElementById('projectOverridePriceToggle').checked = !!project.isManualPrice;
+            document.getElementById('projectManualPrice').value = project.isManualPrice ? (project.price || 0) : '';
+            toggleOverridePriceInput();
+
             document.getElementById('projectNotes').value = project.notes || '';
+            handleProjectClientChange();
             document.getElementById('projectModal').classList.remove('hidden');
         };
 
@@ -876,12 +1345,27 @@
         window.handleFormSubmit = async function(event) {
             event.preventDefault();
             const id = document.getElementById('projectId').value;
+            const clientId = document.getElementById('projectClient').value;
+            const client = getClientById(clientId);
+            const isHourly = client && client.billingType === 'hourly';
+
             const name = document.getElementById('projectName').value.trim();
             const status = document.getElementById('projectStatus').value;
             const purpose = document.getElementById('projectPurpose').value;
-            const price = parseFloat(document.getElementById('projectPrice').value) || 0;
             const notes = document.getElementById('projectNotes').value.trim();
             const nowIso = new Date().toISOString();
+
+            let price = 0;
+            let hourlyRate = null;
+            let isManualPrice = false;
+
+            if (isHourly) {
+                hourlyRate = parseFloat(document.getElementById('projectHourlyRate').value) || 0;
+                isManualPrice = document.getElementById('projectOverridePriceToggle').checked;
+                price = isManualPrice ? (parseFloat(document.getElementById('projectManualPrice').value) || 0) : 0;
+            } else {
+                price = parseFloat(document.getElementById('projectPrice').value) || 0;
+            }
 
             let statusUpgraded = false;
 
@@ -889,9 +1373,12 @@
                 const index = projects.findIndex(p => p.id === id);
                 if (index !== -1) {
                     const oldStatus = projects[index].status;
+                    projects[index].clientId = clientId;
                     projects[index].name = name;
                     projects[index].purpose = purpose;
                     projects[index].price = price;
+                    projects[index].hourlyRate = isHourly ? hourlyRate : null;
+                    projects[index].isManualPrice = isHourly ? isManualPrice : false;
                     projects[index].notes = notes;
                     if (oldStatus !== status) {
                         const oldIdx = statusesList.indexOf(oldStatus);
@@ -911,10 +1398,13 @@
             } else {
                 const newProject = {
                     id: 'p_' + Date.now(),
+                    clientId,
                     name,
                     status,
                     purpose,
                     price,
+                    hourlyRate: isHourly ? hourlyRate : null,
+                    isManualPrice: isHourly ? isManualPrice : false,
                     hoursWorked: 0,
                     notes,
                     createdAt: nowIso,
@@ -925,6 +1415,7 @@
             }
 
             await saveData();
+            renderClientsSidebar();
             renderProjects();
             closeModal();
 
@@ -1024,6 +1515,7 @@
         // Export & Import JSON Backup Functions
         window.exportBackup = function() {
             const backupData = {
+                clients: clients,
                 projects: projects,
                 statuses: statusesList,
                 purposes: purposesList,
@@ -1053,10 +1545,12 @@
             reader.onload = async function(e) {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (!Array.isArray(parsed.projects)) {
-                        throw new Error('מבנה קובץ לא תקין');
+                    if (!parsed || !Array.isArray(parsed.projects)) {
+                        throw new Error('Invalid backup format');
                     }
-
+                    if (Array.isArray(parsed.clients)) {
+                        clients = parsed.clients;
+                    }
                     projects = parsed.projects;
                     if (Array.isArray(parsed.statuses) && parsed.statuses.length > 0) {
                         statusesList = parsed.statuses;
@@ -1065,7 +1559,9 @@
                         purposesList = parsed.purposes;
                     }
 
+                    ensureClientsIntegrity();
                     await saveData();
+                    renderClientsSidebar();
                     renderProjects();
                     showCustomMessage(`הגיבוי שוחזר בהצלחה! נטענו ${projects.length} פרויקטים.`, 'success');
                 } catch (err) {
